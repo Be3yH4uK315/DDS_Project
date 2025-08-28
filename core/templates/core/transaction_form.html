@@ -1,0 +1,64 @@
+{% extends 'core/base.html' %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<h2>{{ title }}</h2>
+<hr>
+<form method="post" id="transactionForm">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" class="btn btn-success">Сохранить</button>
+    <a href="{% url 'transaction_list' %}" class="btn btn-secondary">Отмена</a>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const typeSelect = document.querySelector("#id_type");
+    const categorySelect = document.querySelector("#id_category");
+    const subcategorySelect = document.querySelector("#id_subcategory");
+
+    typeSelect.addEventListener('change', function() {
+        const typeId = this.value;
+        subcategorySelect.innerHTML = '<option value="">---------</option>';
+
+        if (typeId) {
+            fetch(`/ajax/load-categories/?type_id=${typeId}`)
+                .then(response => response.json())
+                .then(data => {
+                    let options = '<option value="">---------</option>';
+                    data.forEach(function(category) {
+                        options += `<option value="${category.id}">${category.name}</option>`;
+                    });
+                    categorySelect.innerHTML = options;
+                });
+        } else {
+            categorySelect.innerHTML = '<option value="">---------</option>';
+        }
+    });
+
+    categorySelect.addEventListener('change', function() {
+        const categoryId = this.value;
+        if (categoryId) {
+            fetch(`/ajax/load-subcategories/?category_id=${categoryId}`)
+                .then(response => response.json())
+                .then(data => {
+                    let options = '<option value="">---------</option>';
+                    data.forEach(function(subcategory) {
+                        options += `<option value="${subcategory.id}">${subcategory.name}</option>`;
+                    });
+                    subcategorySelect.innerHTML = options;
+                });
+        } else {
+            subcategorySelect.innerHTML = '<option value="">---------</option>';
+        }
+    });
+
+    if (document.querySelector('h2').textContent.includes('Редактировать')) {
+         typeSelect.dispatchEvent(new Event('change'));
+    }
+});
+</script>
+{% endblock %}
